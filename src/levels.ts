@@ -19,6 +19,9 @@ export interface LevelDef {
   grime: GrimeStyle;
   /** [three-star time, two-star time] in seconds. */
   starTimes: [number, number];
+  /** Cover of the hard crust layer, 0..1, and how much it resists stripping. */
+  crust: number;
+  crustResist: number;
   shadow: ShadowSpec;
   /** Spots where the dirt stays a little thinner so the object reads under the grime. */
   peeks: Peek[];
@@ -31,10 +34,12 @@ export const LEVELS: LevelDef[] = [
     name: 'Rusty Van',
     tagline: 'The weekend camper that went feral.',
     hint: 'Drag across the van to blast the grime',
-    reward: 50,
+    reward: 60,
     seed: 20261225,
     grime: 'mud',
-    starTimes: [30, 55],
+    starTimes: [26, 48],
+    crust: 0.22,
+    crustResist: 1.0,
     shadow: { cx: 400, cy: 496, rx: 280, ry: 28 },
     peeks: [
       [400, 225, 150, 0.48],
@@ -50,10 +55,12 @@ export const LEVELS: LevelDef[] = [
     name: 'Muddy Bicycle',
     tagline: 'A trail-day mud cake with wheels.',
     hint: 'Drag across the bicycle to blast the grime',
-    reward: 55,
+    reward: 70,
     seed: 7102,
     grime: 'mud',
-    starTimes: [32, 58],
+    starTimes: [28, 50],
+    crust: 0.3,
+    crustResist: 1.08,
     shadow: { cx: 400, cy: 502, rx: 300, ry: 30 },
     peeks: [
       [220, 412, 74, 0.42],
@@ -68,10 +75,12 @@ export const LEVELS: LevelDef[] = [
     name: 'Garden Gnome',
     tagline: 'Mossy, but still watching the garden.',
     hint: 'Drag across the gnome to blast the grime',
-    reward: 65,
+    reward: 85,
     seed: 4301,
     grime: 'moss',
-    starTimes: [30, 55],
+    starTimes: [30, 52],
+    crust: 0.36,
+    crustResist: 1.15,
     shadow: { cx: 400, cy: 498, rx: 200, ry: 24 },
     peeks: [
       [400, 286, 92, 0.46],
@@ -86,10 +95,12 @@ export const LEVELS: LevelDef[] = [
     name: 'Lucky Cat',
     tagline: 'Sooty from years of incense.',
     hint: 'Drag across the lucky cat to blast the grime',
-    reward: 75,
+    reward: 100,
     seed: 8804,
     grime: 'soot',
-    starTimes: [32, 58],
+    starTimes: [32, 55],
+    crust: 0.42,
+    crustResist: 1.24,
     shadow: { cx: 400, cy: 496, rx: 200, ry: 24 },
     peeks: [
       [400, 238, 92, 0.46],
@@ -104,10 +115,12 @@ export const LEVELS: LevelDef[] = [
     name: 'Retro Scooter',
     tagline: 'A barn-find rust bucket.',
     hint: 'Drag across the scooter to blast the grime',
-    reward: 90,
+    reward: 120,
     seed: 5507,
     grime: 'rust',
-    starTimes: [34, 60],
+    starTimes: [34, 58],
+    crust: 0.5,
+    crustResist: 1.34,
     shadow: { cx: 400, cy: 502, rx: 290, ry: 28 },
     peeks: [
       [348, 244, 66, 0.44],
@@ -123,10 +136,12 @@ export const LEVELS: LevelDef[] = [
     name: 'Cliff Lighthouse',
     tagline: 'Salt, moss, and seabird regrets.',
     hint: 'Drag across the lighthouse to blast the grime',
-    reward: 120,
+    reward: 160,
     seed: 9901,
     grime: 'moss',
-    starTimes: [40, 70],
+    starTimes: [38, 65],
+    crust: 0.58,
+    crustResist: 1.45,
     shadow: { cx: 400, cy: 534, rx: 250, ry: 24 },
     peeks: [
       [400, 181, 64, 0.46],

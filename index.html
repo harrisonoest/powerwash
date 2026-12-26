@@ -3,8 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#070d13" />
-    <meta name="description" content="Power Wash Restore: scrub away the grime, restore dirty objects, and upgrade your washer." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#060a0e" />
+    <meta name="description" content="Power Wash Restore: scrub away the grime, restore dirty objects, upgrade your rig, and take on endless contracts." />
     <title>Power Wash Restore</title>
   </head>
   <body>
@@ -17,25 +18,42 @@
               <path d="M9.2 14.5a2.9 2.9 0 0 0 2.6 2.8" stroke="#eafffb" stroke-width="1.6" stroke-linecap="round" />
             </svg>
           </span>
-          <div>
+          <div class="brand-copy">
             <span class="brand-name">Power Wash</span>
             <span class="brand-sub">Restore</span>
           </div>
         </div>
         <div class="top-right">
-          <div class="level-chip">Level <span id="level-num">1</span> &middot; <strong id="level-name">Rusty Van</strong></div>
+          <div class="job-chip" title="Current job">
+            <span class="job-prefix" id="job-prefix">Level 1</span>
+            <span class="job-sep" aria-hidden="true"></span>
+            <strong id="job-name">Rusty Van</strong>
+          </div>
           <div class="coin-chip" title="Coins" aria-label="Coins">
             <span class="coin-dot" aria-hidden="true"></span>
             <strong id="coin-val">0</strong>
           </div>
-          <button id="levels-btn" class="pill-btn" type="button">Levels</button>
-          <button id="upgrades-btn" class="pill-btn" type="button">Upgrades</button>
-          <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound" title="Sound">🔊</button>
+          <button id="levels-btn" class="pill-btn" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="5" height="5" rx="1.3" />
+              <rect x="9" y="2" width="5" height="5" rx="1.3" />
+              <rect x="2" y="9" width="5" height="5" rx="1.3" />
+              <rect x="9" y="9" width="5" height="5" rx="1.3" />
+            </svg>
+            <span>Levels</span>
+          </button>
+          <button id="upgrades-btn" class="pill-btn" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg>
+            <span>Upgrades</span>
+          </button>
+          <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound" title="Mute sound"></button>
         </div>
       </header>
 
       <main class="play">
-        <section class="hud" aria-label="Level status">
+        <section class="hud" aria-label="Job status">
           <div class="stat">
             <div class="stat-head"><span>Clean</span><strong id="clean-val">0%</strong></div>
             <div class="meter" role="progressbar" aria-label="Cleaned" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -63,15 +81,17 @@
 
         <div class="win-panel" id="win" hidden>
           <div class="win-card" role="group" aria-labelledby="win-title">
-            <div class="win-head">
+            <div class="win-main">
               <p class="win-kicker">Spotless!</p>
-              <h1 id="win-title">Van restored</h1>
+              <h1 id="win-title">Rusty Van restored</h1>
+              <div class="win-meta">
+                <div class="stars" id="stars" aria-label="Stars earned">
+                  <span>★</span><span>★</span><span>★</span>
+                </div>
+                <p class="win-stats" id="win-stats"></p>
+                <p class="win-reward" id="win-reward"></p>
+              </div>
             </div>
-            <div class="stars" id="stars" aria-label="Stars earned">
-              <span>★</span><span>★</span><span>★</span>
-            </div>
-            <p class="win-stats" id="win-stats"></p>
-            <p class="win-reward" id="win-reward"></p>
             <div class="win-actions">
               <button id="again-btn" class="btn-secondary" type="button">Clean it again</button>
               <button id="next-btn" class="btn-primary" type="button" hidden>Next</button>
@@ -89,9 +109,15 @@
           <div>
             <p class="modal-kicker">Wash list</p>
             <h2 id="levels-title">Things to restore</h2>
+            <p class="modal-sub">Six jobs, then endless contracts.</p>
           </div>
-          <button class="icon-btn" type="button" data-close aria-label="Close levels">✕</button>
+          <button class="icon-btn modal-close" type="button" data-close aria-label="Close levels">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+            </svg>
+          </button>
         </div>
+        <section class="endless-card" id="endless-card" aria-label="Endless contracts"></section>
         <div class="level-grid" id="level-grid"></div>
       </div>
     </div>
@@ -101,19 +127,26 @@
         <div class="modal-head">
           <div>
             <p class="modal-kicker">Workshop</p>
-            <h2 id="upgrades-title">Upgrade your setup</h2>
+            <h2 id="upgrades-title">Upgrade your rig</h2>
+            <p class="modal-sub">Seven tracks, ten upgrades each. Coins carry over.</p>
           </div>
           <div class="modal-head-right">
             <div class="coin-chip" title="Coins">
               <span class="coin-dot" aria-hidden="true"></span>
               <strong id="upgrade-coins">0</strong>
             </div>
-            <button class="icon-btn" type="button" data-close aria-label="Close upgrades">✕</button>
+            <button class="icon-btn modal-close" type="button" data-close aria-label="Close upgrades">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+              </svg>
+            </button>
           </div>
         </div>
         <div class="upgrade-list" id="upgrade-list"></div>
       </div>
     </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

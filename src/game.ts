@@ -1,9 +1,9 @@
 import { ART_H, ART_W } from './art';
 import type { AudioEngine } from './audio';
 import type { GrimeLayer } from './grime';
-import type { LevelDef } from './levels';
+import type { Job } from './jobs';
 import { Particles } from './particles';
-import type { UpgradeState } from './save';
+import { computeEffects, emptyUpgrades, type UpgradeEffects, type UpgradeState } from './upgrades';
 
 export interface HudState {
   progress: number;
@@ -26,10 +26,6 @@ export interface GameCallbacks {
   onFirstScrub(): void;
 }
 
-const BASE_BRUSH_RADIUS = 56;
-const BASE_MAX_WATER = 100;
-const BASE_DRAIN_PER_SEC = 5.5;
-const REFILL_FRACTION_PER_SEC = 0.62;
 const WIN_PROGRESS = 0.975;
 
 interface Point {
@@ -44,19 +40,22 @@ export class Game {
   private dpr = 1;
   private pointer = { x: ART_W * 0.5, y: ART_H * 0.5, inside: false, down: false };
   private lastPoint: Point | null = null;
-  private level: LevelDef | null = null;
+  private job: Job | null = null;
   private artCanvas: HTMLCanvasElement | null = null;
   private grime: GrimeLayer | null = null;
   private paused = false;
   private started = false;
   private elapsed = 0;
 
-  // Setup stats (upgradable)
-  private brushRadius = BASE_BRUSH_RADIUS;
-  private maxWater = BASE_MAX_WATER;
-  private drainPerSec = BASE_DRAIN_PER_SEC;
+  // Setup stats derived from upgrades + the current job.
+  private upgrades: UpgradeState = emptyUpgrades();
+  private brushRadius = 56;
+  private maxWater = 100;
+  private drainPerSec = 5.5;
+  private refillPerSec = 0.62;
+  private crustPower = 0.4;
 
-  private water = BASE_MAX_WATER;
+  private water = 100;
   private waterUsed = 0;
   private refilling = false;
   private won = false;
@@ -98,16 +97,16 @@ export class Game {
     requestAnimationFrame(loop);
   }
 
-  /** Switch to a new object. The grime layer is re-dirtied for the level seed. */
-  loadLevel(level: LevelDef, artCanvas: HTMLCanvasElement, grime: GrimeLayer): void {
-    this.level = level;
+  /** Switch to a new job. The grime layer is re-dirtied for the job seed. */
+  loadLevel(job: Job, artCanvas: HTMLCanvasElement, grime: GrimeLayer): void {
+    this.job = job;
     this.artCanvas = artCanvas;
     this.grime = grime;
     this.paused = false;
     this.resetRun();
   }
 
-  /** Re-dirty the current level and start over. */
+  /** Re-dirty the current job and start over. */
   reset(): void {
     this.resetRun();
   }
@@ -115,9 +114,10 @@ export class Game {
   /** Apply purchased upgrades. When the tank grows, optionally top it up by the same amount. */
   setUpgrades(upgrades: UpgradeState, topUpTank = false): void {
     const oldMax = this.maxWater;
-    this.brushRadius = BASE_BRUSH_RADIUS + upgrades.nozzle * 8;
-    this.maxWater = BASE_MAX_WATER + upgrades.tank * 30;
-    this.drainPerSec = [5.5, 4.7, 4.0, 3.3][Math.max(0, Math.min(3, upgrades.pump))];
+    this.upgrades = { ...upgrades };
+    const fx = this.refreshStats();
+    this.grime?.setCrustPower(this.crustPower);
+    this.grime?.setSoak(fx.crustSoak);
     if (topUpTank && this.maxWater > oldMax) {
       this.water = Math.min(this.maxWater, this.water + (this.maxWater - oldMax));
     }
@@ -138,8 +138,20 @@ export class Game {
     }
   }
 
+  private refreshStats(): UpgradeEffects {
+    const fx = computeEffects(this.upgrades);
+    this.brushRadius = fx.brushRadius;
+    this.drainPerSec = fx.drainPerSec;
+    this.refillPerSec = fx.refillPerSec;
+    this.maxWater = fx.tankCapacity * (this.job?.waterScale ?? 1);
+    this.crustPower = Math.max(0.04, fx.crustPower / (this.job?.crustResist ?? 1));
+    return fx;
+  }
+
   private resetRun(): void {
-    this.grime?.reset(this.level?.seed ?? 1);
+    const fx = this.refreshStats();
+    this.grime?.setCrustPower(this.crustPower);
+    this.grime?.reset(this.job?.seed ?? 1, fx.crustSoak);
     this.particles.clear();
     this.started = false;
     this.elapsed = 0;
@@ -274,7 +286,7 @@ export class Game {
   }
 
   private update(dt: number): void {
-    if (this.paused || !this.level || !this.grime) return;
+    if (this.paused || !this.job || !this.grime) return;
 
     if (this.won) {
       this.winTimer += dt;
@@ -291,7 +303,7 @@ export class Game {
     if (this.started) this.elapsed += dt;
 
     if (this.refilling) {
-      this.water = Math.min(this.maxWater, this.water + this.maxWater * REFILL_FRACTION_PER_SEC * dt);
+      this.water = Math.min(this.maxWater, this.water + this.maxWater * this.refillPerSec * dt);
       if (this.water >= this.maxWater) this.refilling = false;
     } else if (this.pointer.down) {
       const drain = this.drainPerSec * dt;
@@ -351,7 +363,7 @@ export class Game {
   }
 
   private win(): void {
-    if (this.won || !this.level) return;
+    if (this.won || !this.job) return;
     this.won = true;
     this.winTimer = 0;
     this.winBurstIndex = 0;
@@ -365,7 +377,7 @@ export class Game {
     this.particles.emitBurst(ART_W / 2, ART_H * 0.46, 130);
 
     const time = this.elapsed;
-    const [three, two] = this.level.starTimes;
+    const [three, two] = this.job.starTimes;
     const stars = time <= three ? 3 : time <= two ? 2 : 1;
     this.emitHud();
     this.callbacks.onWin({
@@ -395,9 +407,9 @@ export class Game {
 
     ctx.drawImage(this.scene, 0, 0, ART_W, ART_H);
 
-    if (!this.level || !this.artCanvas || !this.grime) return;
+    if (!this.job || !this.artCanvas || !this.grime) return;
 
-    const sh = this.level.shadow;
+    const sh = this.job.object.shadow;
     ctx.save();
     ctx.translate(sh.cx, sh.cy);
     ctx.scale(1, sh.ry / sh.rx);
@@ -412,6 +424,8 @@ export class Game {
     ctx.restore();
 
     ctx.drawImage(this.artCanvas, 0, 0, ART_W, ART_H);
+    // Hard crust sits under the loose dirt; clean the loose layer first to see it.
+    ctx.drawImage(this.grime.crustCanvas, 0, 0, ART_W, ART_H);
     ctx.drawImage(this.grime.canvas, 0, 0, ART_W, ART_H);
 
     if (this.won && this.winTimer < 0.9) {
