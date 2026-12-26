@@ -19,8 +19,8 @@ interface Particle {
 const MAX_PARTICLES = 900;
 const SPRAY_COLORS = ['#d8f4ff', '#a5e2ff', '#ffffff', '#7fd3f7', '#bdeeff'];
 const DIRT_COLORS = ['#6a5238', '#57432c', '#7c6142', '#4b5a35', '#5e5a45', '#8a6a45'];
-const BURST_COLORS = ['#ffc857', '#2fd4c0', '#ff7a59', '#ffffff', '#7fd0ff', '#ff9ec7'];
-const SPARKLE_COLORS = ['#ffe08a', '#ffffff', '#8ff0e5'];
+const BURST_COLORS = ['#1ed760', '#7cf3a8', '#ffffff', '#b3b3b3', '#d7d7d7', '#3be377'];
+const SPARKLE_COLORS = ['#ffffff', '#b3b3b3', '#8ff5b0'];
 
 function pick<T>(list: T[]): T {
   return list[Math.floor(Math.random() * list.length)];

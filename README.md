@@ -16,7 +16,17 @@ npm run build
 npm run preview   # serves the built site on the printed local URL
 ```
 
-No external assets or network calls: every object is an inline SVG, the grime is generated procedurally from seeds, and all sound is synthesized with WebAudio.
+No external network calls or third-party requests at runtime: the UI font (DM Sans, SIL OFL) is bundled locally, every object is an inline SVG, the grime is generated procedurally from seeds, and all sound is synthesized with WebAudio.
+
+## Design
+
+Mobile-first dark theme adapted from Spotify's design system: near-black `#121212`, charcoal `#181818` cards, a single functional green accent (`#1ed760`), pill controls, heavy dark shadows, and DM Sans (bundled in `src/dm-sans-latin.woff2`, OFL license in `src/dm-sans-OFL.txt`) with a system-ui fallback.
+
+- The app is a phone-first column: two-row header (brand, coins and sound; job pill, Levels and Upgrades), a three-cell HUD strip, the full-width stage, then a bottom-sheet win card.
+- At phone widths with room for it (`max-width: 699px`, `min-height: 760px`), the win card docks to the bottom edge as a sheet so the stage and footnote stay visible. On wider screens it sits under the stage as a horizontal card inside an 800px column.
+- Levels and Upgrades open as bottom sheets: grab-handle card, green kicker, white title, sticky-feeling balance and close in the header, scrollable content, full-width green pill CTAs.
+- Controls are 44px tall; the HUD labels stay on one line down to 320px wide (the job pill and buttons wrap at ≤330px).
+- `prefers-reduced-motion` turns off the hint, star, sheet and toast animations.
 
 ## How to play
 
@@ -95,7 +105,7 @@ Every contract number `N` deterministically defines a job (saved progress only s
 - Particles (spray, foam, streaks, dirt flecks, win confetti, sparkles), WebAudio scrub hiss with speed, win arpeggio, purchase blip, mute toggle.
 - Water tank with auto-refill; seven upgrade tracks with instant effects and tank top-up.
 - Story jobs with sequential unlocks, stars and best times; Endless Contracts with deterministic scaling, next/best progress, and "Next: Contract #N" flow.
-- Win panel below the stage (stays visible), animated stars, replay and Next actions, Levels and Upgrades modals, toasts, save migration v1/legacy to v2.
+- Win sheet below the stage (fixed to the bottom on phone screens, horizontal under the stage on desktop) so the clean art stays visible, animated stars, replay and Next actions, Levels and Upgrades bottom sheets, toasts, save migration v1/legacy to v2.
 
 ## Project layout
 
@@ -113,7 +123,9 @@ Every contract number `N` deterministically defines a job (saved progress only s
 | `src/grime.ts` | Palettes, dirt/crust generation, peeks, erasing, alpha-floor progress |
 | `src/particles.ts` | Spray, dirt, confetti, sparkle particle system |
 | `src/audio.ts` | Synthesized scrub noise, win chime, purchase blip |
-| `src/style.css` | Layout and visual design (dark instrument-panel theme) |
+| `src/style.css` | Spotify-inspired mobile-first theme: tokens, layout, bottom sheets, responsive rules |
+| `src/dm-sans-latin.woff2` | Bundled DM Sans variable font (latin subset) |
+| `src/dm-sans-OFL.txt` | SIL Open Font License for DM Sans |
 
 ## Deployment
 

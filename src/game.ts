@@ -457,7 +457,7 @@ export class Game {
     const { x, y, down } = this.pointer;
     const r = this.brushRadius;
     const color = this.refilling
-      ? 'rgba(255, 178, 110, 0.9)'
+      ? 'rgba(30, 215, 96, 0.9)'
       : down
         ? 'rgba(255, 255, 255, 0.92)'
         : 'rgba(255, 255, 255, 0.6)';
@@ -497,15 +497,15 @@ function buildScene(): HTMLCanvasElement {
   ctx.scale(scale, scale);
 
   const wall = ctx.createLinearGradient(0, 0, 0, 400);
-  wall.addColorStop(0, '#1d3a4d');
-  wall.addColorStop(0.65, '#152b3a');
-  wall.addColorStop(1, '#112330');
+  wall.addColorStop(0, '#262626');
+  wall.addColorStop(0.65, '#1d1d1d');
+  wall.addColorStop(1, '#161616');
   ctx.fillStyle = wall;
   ctx.fillRect(0, 0, ART_W, 400);
 
   const glow = ctx.createRadialGradient(400, 250, 40, 400, 250, 430);
-  glow.addColorStop(0, 'rgba(96, 196, 205, 0.28)');
-  glow.addColorStop(0.55, 'rgba(70, 150, 170, 0.1)');
+  glow.addColorStop(0, 'rgba(30, 215, 96, 0.2)');
+  glow.addColorStop(0.55, 'rgba(30, 215, 96, 0.07)');
   glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, ART_W, 420);
@@ -522,15 +522,15 @@ function buildScene(): HTMLCanvasElement {
   ctx.restore();
 
   const floor = ctx.createLinearGradient(0, 400, 0, ART_H);
-  floor.addColorStop(0, '#122531');
-  floor.addColorStop(1, '#081018');
+  floor.addColorStop(0, '#151515');
+  floor.addColorStop(1, '#0a0a0a');
   ctx.fillStyle = floor;
   ctx.fillRect(0, 400, ART_W, ART_H - 400);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
   ctx.fillRect(0, 400, ART_W, 2);
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(160, 220, 230, 0.05)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
   ctx.lineWidth = 2;
   for (let i = -4; i <= 4; i++) {
     ctx.beginPath();
