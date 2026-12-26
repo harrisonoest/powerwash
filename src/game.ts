@@ -1,7 +1,9 @@
 import { ART_H, ART_W } from './art';
 import type { AudioEngine } from './audio';
 import type { GrimeLayer } from './grime';
-import type { Particles } from './particles';
+import type { LevelDef } from './levels';
+import { Particles } from './particles';
+import type { UpgradeState } from './save';
 
 export interface HudState {
   progress: number;
@@ -24,9 +26,10 @@ export interface GameCallbacks {
   onFirstScrub(): void;
 }
 
-const BRUSH_RADIUS = 56;
-const WATER_DRAIN_PER_SEC = 5.5;
-const WATER_REFILL_PER_SEC = 62;
+const BASE_BRUSH_RADIUS = 56;
+const BASE_MAX_WATER = 100;
+const BASE_DRAIN_PER_SEC = 5.5;
+const REFILL_FRACTION_PER_SEC = 0.62;
 const WIN_PROGRESS = 0.975;
 
 interface Point {
@@ -37,12 +40,23 @@ interface Point {
 export class Game {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly scene: HTMLCanvasElement;
+  private readonly particles = new Particles();
   private dpr = 1;
   private pointer = { x: ART_W * 0.5, y: ART_H * 0.5, inside: false, down: false };
   private lastPoint: Point | null = null;
+  private level: LevelDef | null = null;
+  private artCanvas: HTMLCanvasElement | null = null;
+  private grime: GrimeLayer | null = null;
+  private paused = false;
   private started = false;
   private elapsed = 0;
-  private water = 100;
+
+  // Setup stats (upgradable)
+  private brushRadius = BASE_BRUSH_RADIUS;
+  private maxWater = BASE_MAX_WATER;
+  private drainPerSec = BASE_DRAIN_PER_SEC;
+
+  private water = BASE_MAX_WATER;
   private waterUsed = 0;
   private refilling = false;
   private won = false;
@@ -60,9 +74,6 @@ export class Game {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly artCanvas: HTMLCanvasElement,
-    private readonly grime: GrimeLayer,
-    private readonly particles: Particles,
     private readonly audio: AudioEngine,
     private readonly callbacks: GameCallbacks,
   ) {
@@ -87,12 +98,52 @@ export class Game {
     requestAnimationFrame(loop);
   }
 
+  /** Switch to a new object. The grime layer is re-dirtied for the level seed. */
+  loadLevel(level: LevelDef, artCanvas: HTMLCanvasElement, grime: GrimeLayer): void {
+    this.level = level;
+    this.artCanvas = artCanvas;
+    this.grime = grime;
+    this.paused = false;
+    this.resetRun();
+  }
+
+  /** Re-dirty the current level and start over. */
   reset(): void {
-    this.grime.reset();
+    this.resetRun();
+  }
+
+  /** Apply purchased upgrades. When the tank grows, optionally top it up by the same amount. */
+  setUpgrades(upgrades: UpgradeState, topUpTank = false): void {
+    const oldMax = this.maxWater;
+    this.brushRadius = BASE_BRUSH_RADIUS + upgrades.nozzle * 8;
+    this.maxWater = BASE_MAX_WATER + upgrades.tank * 30;
+    this.drainPerSec = [5.5, 4.7, 4.0, 3.3][Math.max(0, Math.min(3, upgrades.pump))];
+    if (topUpTank && this.maxWater > oldMax) {
+      this.water = Math.min(this.maxWater, this.water + (this.maxWater - oldMax));
+    }
+    this.water = Math.min(this.water, this.maxWater);
+    this.emitHud();
+  }
+
+  /** Freeze the simulation while a menu is open. */
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    if (paused) {
+      this.pointer.down = false;
+      this.lastPoint = null;
+      this.audio.setScrubbing(false, 0);
+    } else {
+      this.lastScrubAt = performance.now();
+    }
+  }
+
+  private resetRun(): void {
+    this.grime?.reset(this.level?.seed ?? 1);
     this.particles.clear();
     this.started = false;
     this.elapsed = 0;
-    this.water = 100;
+    this.water = this.maxWater;
     this.waterUsed = 0;
     this.refilling = false;
     this.won = false;
@@ -150,7 +201,7 @@ export class Game {
     this.pointer.x = p.x;
     this.pointer.y = p.y;
     this.pointer.inside = true;
-    if (this.won) return;
+    if (this.won || this.paused || !this.grime) return;
     this.started = true;
     try {
       this.canvas.setPointerCapture(e.pointerId);
@@ -179,7 +230,7 @@ export class Game {
     this.pointer.x = p.x;
     this.pointer.y = p.y;
     this.pointer.inside = true;
-    if (!this.pointer.down || this.won) return;
+    if (!this.pointer.down || this.won || this.paused || !this.grime) return;
     if (this.refilling) {
       this.lastPoint = p;
       return;
@@ -193,7 +244,7 @@ export class Game {
     const dist = Math.hypot(dx, dy);
     if (dist < 0.4) return;
 
-    this.grime.eraseStroke(last.x, last.y, p.x, p.y, BRUSH_RADIUS);
+    this.grime.eraseStroke(last.x, last.y, p.x, p.y, this.brushRadius);
 
     const now = performance.now();
     const dt = Math.max(0.008, (now - this.lastScrubAt) / 1000);
@@ -223,6 +274,8 @@ export class Game {
   }
 
   private update(dt: number): void {
+    if (this.paused || !this.level || !this.grime) return;
+
     if (this.won) {
       this.winTimer += dt;
       this.runWinFlourish(dt);
@@ -238,10 +291,10 @@ export class Game {
     if (this.started) this.elapsed += dt;
 
     if (this.refilling) {
-      this.water = Math.min(100, this.water + WATER_REFILL_PER_SEC * dt);
-      if (this.water >= 100) this.refilling = false;
+      this.water = Math.min(this.maxWater, this.water + this.maxWater * REFILL_FRACTION_PER_SEC * dt);
+      if (this.water >= this.maxWater) this.refilling = false;
     } else if (this.pointer.down) {
-      const drain = WATER_DRAIN_PER_SEC * dt;
+      const drain = this.drainPerSec * dt;
       this.water = Math.max(0, this.water - drain);
       this.waterUsed += drain;
       if (this.water <= 0) {
@@ -298,7 +351,7 @@ export class Game {
   }
 
   private win(): void {
-    if (this.won) return;
+    if (this.won || !this.level) return;
     this.won = true;
     this.winTimer = 0;
     this.winBurstIndex = 0;
@@ -306,21 +359,26 @@ export class Game {
     this.progress = 1;
     this.pointer.down = false;
     this.lastPoint = null;
-    this.grime.clearAll();
+    this.grime?.clearAll();
     this.audio.setScrubbing(false, 0);
     this.audio.chime();
     this.particles.emitBurst(ART_W / 2, ART_H * 0.46, 130);
 
     const time = this.elapsed;
-    const stars = time <= 30 ? 3 : time <= 55 ? 2 : 1;
+    const [three, two] = this.level.starTimes;
+    const stars = time <= three ? 3 : time <= two ? 2 : 1;
     this.emitHud();
-    this.callbacks.onWin({ time, stars, waterUsed: Math.round(this.waterUsed) });
+    this.callbacks.onWin({
+      time,
+      stars,
+      waterUsed: Math.round((this.waterUsed / this.maxWater) * 100),
+    });
   }
 
   private emitHud(): void {
     this.callbacks.onHud({
       progress: this.won ? 1 : this.progress,
-      water: this.water,
+      water: (this.water / this.maxWater) * 100,
       refilling: this.refilling,
       elapsed: this.elapsed,
       won: this.won,
@@ -336,6 +394,23 @@ export class Game {
     ctx.clearRect(0, 0, ART_W, ART_H);
 
     ctx.drawImage(this.scene, 0, 0, ART_W, ART_H);
+
+    if (!this.level || !this.artCanvas || !this.grime) return;
+
+    const sh = this.level.shadow;
+    ctx.save();
+    ctx.translate(sh.cx, sh.cy);
+    ctx.scale(1, sh.ry / sh.rx);
+    const shadow = ctx.createRadialGradient(0, 0, sh.rx * 0.15, 0, 0, sh.rx);
+    shadow.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
+    shadow.addColorStop(0.7, 'rgba(0, 0, 0, 0.32)');
+    shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shadow;
+    ctx.beginPath();
+    ctx.arc(0, 0, sh.rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     ctx.drawImage(this.artCanvas, 0, 0, ART_W, ART_H);
     ctx.drawImage(this.grime.canvas, 0, 0, ART_W, ART_H);
 
@@ -361,12 +436,12 @@ export class Game {
 
     this.particles.draw(ctx);
 
-    if (!this.won && this.pointer.inside) this.drawCursor(ctx);
+    if (!this.won && !this.paused && this.pointer.inside) this.drawCursor(ctx);
   }
 
   private drawCursor(ctx: CanvasRenderingContext2D): void {
     const { x, y, down } = this.pointer;
-    const r = BRUSH_RADIUS;
+    const r = this.brushRadius;
     const color = this.refilling
       ? 'rgba(255, 178, 110, 0.9)'
       : down
@@ -397,7 +472,7 @@ export class Game {
   }
 }
 
-/** Pre-render the garage backdrop once: wall, spotlight, floor, perspective lines, ground shadow. */
+/** Pre-render the garage backdrop once: wall, spotlight, floor and perspective lines. */
 function buildScene(): HTMLCanvasElement {
   const scale = 2;
   const c = document.createElement('canvas');
@@ -449,19 +524,6 @@ function buildScene(): HTMLCanvasElement {
     ctx.lineTo(400 + i * 250, ART_H);
     ctx.stroke();
   }
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(400, 496);
-  ctx.scale(1, 0.13);
-  const shadow = ctx.createRadialGradient(0, 0, 30, 0, 0, 300);
-  shadow.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
-  shadow.addColorStop(0.7, 'rgba(0, 0, 0, 0.32)');
-  shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = shadow;
-  ctx.beginPath();
-  ctx.arc(0, 0, 300, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
 
   return c;

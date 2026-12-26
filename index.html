@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#070d13" />
-    <meta name="description" content="Power Wash Restore: scrub away the grime and bring dirty things back to spotless." />
+    <meta name="description" content="Power Wash Restore: scrub away the grime, restore dirty objects, and upgrade your washer." />
     <title>Power Wash Restore</title>
   </head>
   <body>
@@ -22,8 +22,16 @@
             <span class="brand-sub">Restore</span>
           </div>
         </div>
-        <div class="level-chip">Level 1 &middot; <strong>Rusty Van</strong></div>
-        <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound" title="Sound">🔊</button>
+        <div class="top-right">
+          <div class="level-chip">Level <span id="level-num">1</span> &middot; <strong id="level-name">Rusty Van</strong></div>
+          <div class="coin-chip" title="Coins" aria-label="Coins">
+            <span class="coin-dot" aria-hidden="true"></span>
+            <strong id="coin-val">0</strong>
+          </div>
+          <button id="levels-btn" class="pill-btn" type="button">Levels</button>
+          <button id="upgrades-btn" class="pill-btn" type="button">Upgrades</button>
+          <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound" title="Sound">🔊</button>
+        </div>
       </header>
 
       <main class="play">
@@ -46,10 +54,10 @@
         </section>
 
         <div class="stage" id="stage">
-          <canvas id="game" width="800" height="560" aria-label="A very dirty van. Drag across it to blast the grime away."></canvas>
+          <canvas id="game" width="800" height="560" aria-label="A dirty object. Drag across it to blast the grime away."></canvas>
           <div class="hint" id="hint">
             <span class="hint-dot" aria-hidden="true"></span>
-            Drag across the van to blast the grime
+            <span id="hint-text">Drag across the van to blast the grime</span>
           </div>
         </div>
 
@@ -63,13 +71,50 @@
               <span>★</span><span>★</span><span>★</span>
             </div>
             <p class="win-stats" id="win-stats"></p>
-            <button id="again-btn" class="btn-primary" type="button">Clean it again</button>
+            <p class="win-reward" id="win-reward"></p>
+            <div class="win-actions">
+              <button id="again-btn" class="btn-secondary" type="button">Clean it again</button>
+              <button id="next-btn" class="btn-primary" type="button" hidden>Next</button>
+            </div>
           </div>
         </div>
 
         <p class="footnote" id="footnote">Scrub off every last bit of grime. Faster cleaning = more stars.</p>
       </main>
     </div>
+
+    <div class="modal" id="levels-modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+        <div class="modal-head">
+          <div>
+            <p class="modal-kicker">Wash list</p>
+            <h2 id="levels-title">Things to restore</h2>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="Close levels">✕</button>
+        </div>
+        <div class="level-grid" id="level-grid"></div>
+      </div>
+    </div>
+
+    <div class="modal" id="upgrades-modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="upgrades-title">
+        <div class="modal-head">
+          <div>
+            <p class="modal-kicker">Workshop</p>
+            <h2 id="upgrades-title">Upgrade your setup</h2>
+          </div>
+          <div class="modal-head-right">
+            <div class="coin-chip" title="Coins">
+              <span class="coin-dot" aria-hidden="true"></span>
+              <strong id="upgrade-coins">0</strong>
+            </div>
+            <button class="icon-btn" type="button" data-close aria-label="Close upgrades">✕</button>
+          </div>
+        </div>
+        <div class="upgrade-list" id="upgrade-list"></div>
+      </div>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

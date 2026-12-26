@@ -77,6 +77,28 @@ export class AudioEngine {
     this.noiseFilter.frequency.setTargetAtTime(700 + Math.min(speed, 1400) * 0.7, t, 0.05);
   }
 
+  /** Short two-note blip when buying an upgrade. */
+  purchase(): void {
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master || this.muted) return;
+    const t0 = ctx.currentTime + 0.01;
+    [660, 990].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const start = t0 + i * 0.08;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.14, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(start);
+      osc.stop(start + 0.25);
+    });
+  }
+
   /** Winning arpeggio. */
   chime(): void {
     const ctx = this.ctx;
