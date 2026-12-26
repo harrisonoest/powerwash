@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#070d13" />
+    <meta name="description" content="Power Wash Restore: scrub away the grime and bring dirty things back to spotless." />
+    <title>Power Wash Restore</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+              <path d="M12 2.5s6.5 7 6.5 11.3a6.5 6.5 0 1 1-13 0C5.5 9.5 12 2.5 12 2.5Z" fill="#05231f" opacity=".92" />
+              <path d="M9.2 14.5a2.9 2.9 0 0 0 2.6 2.8" stroke="#eafffb" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <div>
+            <span class="brand-name">Power Wash</span>
+            <span class="brand-sub">Restore</span>
+          </div>
+        </div>
+        <div class="level-chip">Level 1 &middot; <strong>Rusty Van</strong></div>
+        <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound" title="Sound">🔊</button>
+      </header>
+
+      <main class="play">
+        <section class="hud" aria-label="Level status">
+          <div class="stat">
+            <div class="stat-head"><span>Clean</span><strong id="clean-val">0%</strong></div>
+            <div class="meter" role="progressbar" aria-label="Cleaned" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="clean-fill" class="meter-fill"></div>
+            </div>
+          </div>
+          <div class="stat" id="water-stat">
+            <div class="stat-head"><span>Water tank</span><strong id="water-val">100%</strong></div>
+            <div class="meter meter-water" role="progressbar" aria-label="Water tank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="water-fill" class="meter-fill"></div>
+            </div>
+          </div>
+          <div class="stat stat-time">
+            <div class="stat-head"><span>Time</span><strong id="time-val">0:00</strong></div>
+          </div>
+        </section>
+
+        <div class="stage" id="stage">
+          <canvas id="game" width="800" height="560" aria-label="A very dirty van. Drag across it to blast the grime away."></canvas>
+          <div class="hint" id="hint">
+            <span class="hint-dot" aria-hidden="true"></span>
+            Drag across the van to blast the grime
+          </div>
+        </div>
+
+        <div class="win-panel" id="win" hidden>
+          <div class="win-card" role="group" aria-labelledby="win-title">
+            <div class="win-head">
+              <p class="win-kicker">Spotless!</p>
+              <h1 id="win-title">Van restored</h1>
+            </div>
+            <div class="stars" id="stars" aria-label="Stars earned">
+              <span>★</span><span>★</span><span>★</span>
+            </div>
+            <p class="win-stats" id="win-stats"></p>
+            <button id="again-btn" class="btn-primary" type="button">Clean it again</button>
+          </div>
+        </div>
+
+        <p class="footnote" id="footnote">Scrub off every last bit of grime. Faster cleaning = more stars.</p>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

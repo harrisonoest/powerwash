@@ -1,0 +1,16 @@
+{
+  "name": "powerwash",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Power Wash Restore: a satisfying browser game about scrubbing grime off things.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
